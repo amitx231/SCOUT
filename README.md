@@ -44,32 +44,98 @@ Recruiters remain in control of campaign approval, contact permissions, call aut
 | Frontend Testing | Vitest, Playwright |
 | Code Quality | Ruff, ESLint |
 
-## Architecture
+---
+
+## System Architecture
 
 SCOUT follows a frontend–backend architecture with asynchronous interview processing through a dedicated worker.
 
+### Architecture Diagram
+
 ```mermaid
 flowchart TD
-    A[Recruiter] --> B[Next.js Dashboard]
+    A([Recruiter]) --> B[Next.js Dashboard]
     B --> C[FastAPI Backend]
-    C --> D[(PostgreSQL)]
+
+    C --> D[(PostgreSQL Database)]
+
     D --> E[Background Worker]
     E --> F[Interview Processing]
+
     F --> G[Transcripts and Assessment Reports]
     G --> D
+
     D --> C
     C --> B
+
+    style A fill:#2563eb,color:#fff
+    style B fill:#1d4ed8,color:#fff
+    style C fill:#0f766e,color:#fff
+    style D fill:#334155,color:#fff
+    style E fill:#7c3aed,color:#fff
+    style F fill:#7c3aed,color:#fff
+    style G fill:#15803d,color:#fff
+```
+
+### End-to-End Recruitment Workflow
+
+The following flowchart illustrates how SCOUT handles candidates from campaign creation to final recruiter evaluation.
+
+```mermaid
+flowchart TD
+    A([Recruiter]) --> B[Create Recruitment Campaign]
+
+    B --> C[Add Candidates]
+    C --> D[Bulk Import or Manual Entry]
+
+    D --> E[Candidate Profiles]
+    E --> F[Review Candidate Information]
+
+    F --> G[Review and Approve Interview Plans]
+
+    G --> H{Contact Permission and Call Authorization}
+
+    H -->|Not Authorized| I[Wait for Approval]
+    I --> G
+
+    H -->|Authorized| J[Create Interview Job]
+
+    J --> K[(PostgreSQL Job Queue)]
+    K --> L[Background Worker]
+
+    L --> M[Voice Interview Processing]
+
+    M --> N[Interview Transcript]
+    N --> O[AI-Assisted Assessment]
+
+    O --> P[Evidence-Linked Rubric Draft]
+    P --> Q[(Store Interview Results)]
+
+    Q --> R[Interview Reports]
+    R --> S[Candidate Rankings]
+
+    S --> T[Recruiter Review]
+    T --> U([Final Hiring Decision])
+
+    style A fill:#2563eb,color:#fff
+    style H fill:#d97706,color:#fff
+    style K fill:#334155,color:#fff
+    style L fill:#7c3aed,color:#fff
+    style O fill:#7c3aed,color:#fff
+    style U fill:#15803d,color:#fff
 ```
 
 ### Core Workflow
 
 1. Recruiters create a recruitment campaign.
 2. Candidates are added manually or through bulk import.
-3. Interview plans are reviewed and approved.
-4. Authorized interview jobs are processed by the background worker.
-5. Interview transcripts and assessment drafts are generated.
-6. Recruiters review reports and compare candidate rankings.
-7. Final hiring decisions remain with recruiters.
+3. Candidate information and interview plans are reviewed.
+4. Contact permissions and call authorization are checked.
+5. Authorized interview jobs are processed by the background worker.
+6. Interview transcripts and assessment drafts are generated.
+7. Results are stored and presented through interview reports.
+8. Recruiters compare candidates using structured assessment results.
+9. Final hiring decisions remain with recruiters.
 
 ---
 
@@ -85,7 +151,7 @@ For the Docker-based setup:
 - Docker Compose
 - Python 3 installed on the host
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/amitx231/SCOUT.git
@@ -93,7 +159,7 @@ git clone https://github.com/amitx231/SCOUT.git
 cd SCOUT
 ```
 
-### 2. Start the local simulation
+### 2. Start the Local Simulation
 
 ```bash
 ./scripts/setup-local.sh
@@ -257,7 +323,7 @@ Open the application:
 
 - If you use another browser origin, set the exact `APP_ORIGIN` on the backend and restart it.
 - Set `API_INTERNAL_URL` in the frontend process or `frontend/.env.local` when using a non-default API address.
-- Use `SCOUT_COMPOSE_DB_PORT`, `SCOUT_COMPOSE_API_PORT`, and `SCOUT_COMPOSE_FRONTEND_PORT` to change Docker Compose published host ports.
+- Use `SCOUT_COMPOSE_DB_PORT`, `SCOUT_COMPOSE_API_PORT`, and `SCOUT_COMPOSE_FRONTEND_PORT` to change Compose's published host ports.
 - PostgreSQL initializes only when a new Compose volume is created.
 
 The manual setup commands above use a Bash-compatible shell.
@@ -330,7 +396,7 @@ To populate the local workspace:
 .venv/bin/python scripts/demo_data.py
 ```
 
-Wait for three interview reports to be generated, then install Playwright Chromium:
+Wait for three reports to be generated, then install Playwright Chromium:
 
 ```bash
 cd frontend
@@ -379,8 +445,16 @@ Explore the following guides for more information about SCOUT's implementation a
 
 - GitHub: [@amitx231](https://github.com/amitx231)
 
+**Honours Bhadauria**
+
+- GitHub: [@honoursbhaduria](https://github.com/honoursbhaduria)
+
+**Aditya Gupta**
+
+- GitHub: [@adityagupta6419](https://github.com/adityagupta6419)
+
 ---
 
 <p align="center">
-  **SCOUT — From resumes to ranked candidates, one phone call at a time.**
+  <strong>SCOUT — From resumes to ranked candidates, one phone call at a time.</strong>
 </p>
