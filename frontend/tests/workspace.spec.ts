@@ -31,8 +31,8 @@ test("supports the creation modal, keyboard Escape, search and dark theme", asyn
   await expect(dialog).not.toBeVisible();
   await page.getByRole("button", { name: "Switch to dark mode" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(0, 0, 0)");
-  await expect(page.locator("aside")).toHaveCSS("background-color", "rgb(13, 17, 23)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(13, 17, 23)");
+  await expect(page.locator("aside")).toHaveCSS("background-color", "rgb(22, 27, 34)");
   await page.keyboard.press("Control+k");
   await page.getByPlaceholder("Find a page, candidate, or campaign…").fill("Vikram");
   await page.getByRole("button", { name: /Vikram Rao/ }).click();
