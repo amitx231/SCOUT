@@ -1,0 +1,73 @@
+name: Scout checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  local-simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: scout
+          POSTGRES_PASSWORD: scout
+          POSTGRES_DB: scout
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://scout:scout@localhost:5432/scout
+      SCOUT_TEST_DATABASE_URL: postgresql://scout:scout@localhost:5432/scout_ci
+      LOCAL_DEMO: "true"
+      ENABLE_REAL_CALLS: "false"
+      SECURE_COOKIES: "false"
+      VOICE_PROVIDER: simulated
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: pip install -r backend/requirements.txt ruff
+      - run: ruff check backend scripts
+      - run: python -m compileall -q backend/app scripts
+      - run: |
+          PGPASSWORD=scout createdb -h localhost -U scout scout_ci
+          python -m pytest -c backend/pyproject.toml backend/tests
+      - working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+          npx playwright install --with-deps chromium
+      - run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/0001_scout.sql -f supabase/migrations/0002_private_storage.sql -f supabase/migrations/0003_api_access_and_webhooks.sql -f supabase/migrations/0004_hosted_demo.sql -f supabase/seed.sql
+          python - <<'PY' >> "$GITHUB_ENV"
+          import secrets
+          print("SESSION_SECRET=" + secrets.token_urlsafe(48))
+          PY
+      - run: |
+          (cd backend && uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-access-log > /tmp/scout-api.log 2>&1) &
+          (cd backend && python -m app.workers.runner > /tmp/scout-worker.log 2>&1) &
+          (cd frontend && npm run start -- --hostname 127.0.0.1 > /tmp/scout-web.log 2>&1) &
+          for n in {1..40}; do
+            if curl -fsS http://127.0.0.1:8000/health && curl -fsS -o /dev/null http://localhost:3000; then break; fi
+            sleep 1
+          done
+          python scripts/demo_data.py
+          for n in {1..30}; do
+            if [[ "$(psql "$DATABASE_URL" -Atc "select count(*) from candidate_reports")" == 3 ]]; then break; fi
+            sleep 1
+          done
+          cd frontend && npm run test:e2e

@@ -1,0 +1,31 @@
+[project]
+name = "scout-api"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.116,<1",
+  "uvicorn>=0.34,<1",
+  "asyncpg>=0.30,<1",
+  "httpx>=0.28,<1",
+  "pydantic-settings>=2.10,<3",
+  "pypdf>=6,<7",
+  "python-docx>=1.2,<2",
+  "python-multipart>=0.0.22,<1",
+  "google-genai>=1.50,<3",
+  "openpyxl>=3.1.5,<4",
+  "defusedxml>=0.7.1,<1",
+]
+
+[tool.ruff]
+target-version = "py312"
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.vercel]
+entrypoint = "app.main:app"

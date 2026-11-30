@@ -1,0 +1,17 @@
+.env
+.venv/
+node_modules/
+.next/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.playwright-cli/
+output/
+
+.vercel/
+.env.local
+.env.*.local
+.neon

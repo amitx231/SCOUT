@@ -1,0 +1,3 @@
+name,email,phone,role,experience,preferred_language,contact_permission
+Mira Demo,mira@example.invalid,,Backend Developer,4 years,English,true
+Dev Demo,dev@example.invalid,,Backend Developer,3 years,Hinglish,true

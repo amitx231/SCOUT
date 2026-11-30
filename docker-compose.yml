@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: scout
+      POSTGRES_USER: scout
+      POSTGRES_PASSWORD: scout
+    ports:
+      - "127.0.0.1:${SCOUT_COMPOSE_DB_PORT:-5439}:5432"
+    volumes:
+      - scout-db:/var/lib/postgresql/data
+      - ./supabase/migrations/0001_scout.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./supabase/migrations/0002_private_storage.sql:/docker-entrypoint-initdb.d/02-storage.sql:ro
+      - ./supabase/migrations/0003_api_access_and_webhooks.sql:/docker-entrypoint-initdb.d/03-access.sql:ro
+      - ./supabase/migrations/0004_hosted_demo.sql:/docker-entrypoint-initdb.d/04-hosted-demo.sql:ro
+      - ./supabase/seed.sql:/docker-entrypoint-initdb.d/05-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scout -d scout"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://scout:scout@postgres:5432/scout
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+      LOCAL_DEMO: "true"
+      HOSTED_DEMO: "false"
+      HOSTED_WORKER: "false"
+      ENABLE_REAL_CALLS: "false"
+      SECURE_COOKIES: "false"
+    ports:
+      - "127.0.0.1:${SCOUT_COMPOSE_API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+  worker:
+    build: ./backend
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://scout:scout@postgres:5432/scout
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+      LOCAL_DEMO: "true"
+      HOSTED_DEMO: "false"
+      HOSTED_WORKER: "false"
+      ENABLE_REAL_CALLS: "false"
+    command: ["python", "-m", "app.workers.runner"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+  frontend:
+    build: ./frontend
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+    ports:
+      - "127.0.0.1:${SCOUT_COMPOSE_FRONTEND_PORT:-3000}:3000"
+    depends_on: [api]
+volumes:
+  scout-db:
