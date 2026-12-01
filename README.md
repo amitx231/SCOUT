@@ -451,7 +451,7 @@ Explore the following guides for more information about SCOUT's implementation a
 
 **Aditya Gupta**
 
-- GitHub: [@adityagupta6419](https://github.com/adityagupta6419)
+- GitHub: [@adityagupta25bcs303-collab](https://github.com/adityagupta25bcs303-collab)
 
 ---
 
